@@ -177,7 +177,7 @@
   th { background: var(--surface); position: sticky; top: 0; }
   .notice { font-size: 0.84rem; color: var(--accent-hover); margin-top: 8px; min-height: 1.2em; }
 
-  /* ホーム・設定用の左下固定ボタン（演習中はドック内に統合して重なり防止） */
+  /* ホーム画面のみ表示する左下固定の設定ボタン */
   .bottom-settings-btn {
     position: fixed;
     left: 14px;
@@ -194,7 +194,7 @@
   }
   .bottom-settings-btn.hidden { display: none; }
 
-  /* 早押し演習専用：画面最下部固定ドック（位置・高さ完全固定） */
+  /* 早押し演習専用：画面下全体に広がる固定ドック（位置・高さ完全固定） */
   .dock-bar {
     display: none;
     position: fixed;
@@ -211,21 +211,7 @@
   .dock-inner {
     max-width: 760px;
     margin: 0 auto;
-    display: grid;
-    grid-template-columns: auto 1fr;
-    gap: 8px;
-    align-items: center;
     height: 56px;
-  }
-  .dock-settings-btn {
-    height: 56px;
-    padding: 0 12px;
-    border-radius: 10px;
-    background: var(--surface);
-    border: 1.5px solid var(--border-strong);
-    font-size: 0.85rem;
-    font-weight: 700;
-    white-space: nowrap;
   }
   .dock-action-stack {
     position: relative;
@@ -253,7 +239,7 @@
     background: #ffffff;
     color: var(--danger);
     border: 2.5px solid var(--danger);
-    font-size: 1.02rem;
+    font-size: 1.04rem;
     font-weight: 700;
   }
   button.buzz-outline:hover:not(:disabled) { background: #fef2f2; }
@@ -273,7 +259,7 @@
     flex: 1;
     height: 56px;
     border-radius: 10px;
-    font-size: 0.98rem;
+    font-size: 1rem;
     font-weight: 700;
     background: #ffffff;
   }
@@ -306,7 +292,7 @@
 
     <div class="panel">
       <div class="search-row">
-        <input type="text" id="searchInput" placeholder="ワード検索（空欄で全問）">
+        <input type="text" id="searchInput" placeholder="キーワード検索（空欄で全問）">
         <button type="button" class="primary" id="restartBtn">再出題</button>
       </div>
       <div class="progress-line">
@@ -390,13 +376,12 @@
   </section>
 </div>
 
-<!-- ホーム・設定用の左下固定ボタン -->
+<!-- ホーム画面のみ表示する左下固定ボタン -->
 <button type="button" class="bottom-settings-btn" id="openSettingsBtn">⚙ 設定</button>
 
-<!-- 早押し演習専用：最下部固定ドック -->
+<!-- 早押し演習専用：画面下全体に広がる固定ドック -->
 <div class="dock-bar" id="dockBar">
   <div class="dock-inner">
-    <button type="button" class="dock-settings-btn" id="dockSettingsBtn">⚙</button>
     <div class="dock-action-stack">
       <div class="dock-layer show" id="buzzLayer">
         <button type="button" class="buzz-outline" id="buzzBtn" disabled>早押しボタン (タップ / Space)</button>
@@ -429,7 +414,6 @@ let deckTitle = "マイ問題データベース";
 let allCards = [];
 let prefs = { shuffle: true, fontSize: 1.05 };
 let currentView = "home";
-let previousView = "home";
 
 let sessionTotal = 0, masteredCount = 0;
 let queue = [], currentCard = null, charIndex = 0, timer = null;
@@ -512,7 +496,6 @@ function applyFontSize() {
 }
 
 function showView(viewName) {
-  if (viewName !== "settings") previousView = viewName;
   currentView = viewName;
   clearInterval(timer);
 
@@ -520,9 +503,8 @@ function showView(viewName) {
   document.getElementById("viewPractice").classList.toggle("active", viewName === "practice");
   document.getElementById("viewSettings").classList.toggle("active", viewName === "settings");
 
-  const isPractice = viewName === "practice";
-  document.getElementById("dockBar").classList.toggle("active", isPractice);
-  document.getElementById("openSettingsBtn").classList.toggle("hidden", isPractice);
+  document.getElementById("dockBar").classList.toggle("active", viewName === "practice");
+  document.getElementById("openSettingsBtn").classList.toggle("hidden", viewName !== "home");
 
   if (viewName === "home") renderHome();
   if (viewName === "settings") {
@@ -747,8 +729,7 @@ function renderPreviewTable() {
 
 /* イベント登録 */
 document.getElementById("openSettingsBtn").addEventListener("click", () => showView("settings"));
-document.getElementById("dockSettingsBtn").addEventListener("click", () => showView("settings"));
-document.getElementById("closeSettingsBtn").addEventListener("click", () => showView(previousView === "settings" ? "home" : previousView));
+document.getElementById("closeSettingsBtn").addEventListener("click", () => showView("home"));
 document.getElementById("backHomeBtn").addEventListener("click", () => showView("home"));
 
 document.getElementById("saveDeckNameBtn").addEventListener("click", async () => {
