@@ -23,15 +23,16 @@
     --success: #16a34a;
     --border: #e2e8f0;
     --border-strong: #cbd5e1;
+    --dock-height: 76px;
   }
   * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
-  html, body { touch-action: manipulation; height: 100%; }
+  html, body { touch-action: manipulation; }
   body {
     font-family: -apple-system, BlinkMacSystemFont, "Hiragino Kaku Gothic ProN", "Meiryo", sans-serif;
     background: var(--bg);
     color: var(--text);
     margin: 0;
-    padding: max(12px, env(safe-area-inset-top)) 14px calc(76px + env(safe-area-inset-bottom));
+    padding: max(12px, env(safe-area-inset-top)) 14px calc(var(--dock-height) + env(safe-area-inset-bottom) + 20px);
     display: flex;
     justify-content: center;
   }
@@ -44,7 +45,7 @@
     gap: 10px;
     padding-bottom: 12px;
     border-bottom: 1px solid var(--border);
-    margin-bottom: 16px;
+    margin-bottom: 14px;
   }
   .title { font-size: 1.15rem; font-weight: 700; margin: 0; }
   .sub-note { font-size: 0.8rem; color: var(--muted); }
@@ -56,11 +57,11 @@
     background: var(--card);
     border: 1px solid var(--border);
     border-radius: 12px;
-    padding: 16px;
+    padding: 14px;
     margin-bottom: 12px;
   }
 
-  /* ホーム画面：問題データベース一覧 */
+  /* ホーム画面 */
   .deck-list { display: grid; gap: 10px; }
   .deck-card {
     width: 100%;
@@ -74,32 +75,14 @@
     align-items: center;
     gap: 12px;
     cursor: pointer;
-    transition: border-color 0.12s ease, background 0.12s ease;
   }
   .deck-card:hover { border-color: var(--accent); background: #f8fafc; }
-  .deck-name { font-size: 1.05rem; font-weight: 700; color: var(--text); }
+  .deck-name { font-size: 1.05rem; font-weight: 700; }
   .deck-meta { font-size: 0.82rem; color: var(--muted); margin-top: 4px; }
   .deck-arrow { font-size: 1.1rem; color: var(--muted); font-weight: 700; }
 
-  /* 早押し演習画面（1画面に収める） */
-  .practice-wrap {
-    display: flex;
-    flex-direction: column;
-    gap: 12px;
-  }
-  .practice-head {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    gap: 8px;
-    flex-wrap: wrap;
-  }
-  .search-row {
-    display: flex;
-    gap: 8px;
-    align-items: center;
-    flex-wrap: wrap;
-  }
+  /* 早押し演習 */
+  .search-row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
   input[type="text"], textarea {
     background: var(--bg);
     color: var(--text);
@@ -135,27 +118,18 @@
     justify-content: space-between;
     font-size: 0.82rem;
     color: var(--muted);
+    margin-top: 10px;
     margin-bottom: 6px;
   }
-  .progress-track {
-    height: 6px;
-    background: #e2e8f0;
-    border-radius: 999px;
-    overflow: hidden;
-  }
-  .progress-fill {
-    height: 100%;
-    width: 0%;
-    background: var(--success);
-    transition: width 0.2s ease;
-  }
+  .progress-track { height: 6px; background: #e2e8f0; border-radius: 999px; overflow: hidden; }
+  .progress-fill { height: 100%; width: 0%; background: var(--success); transition: width 0.2s ease; }
 
   .card-box {
     border: 1px solid var(--border);
     border-radius: 12px;
     padding: 16px;
     background: var(--card);
-    min-height: 185px;
+    min-height: 220px;
     display: flex;
     flex-direction: column;
     justify-content: space-between;
@@ -165,7 +139,7 @@
   .question-text {
     font-size: 1.05rem;
     line-height: 1.8;
-    min-height: 78px;
+    min-height: 92px;
     word-break: break-word;
   }
   .slash { color: var(--danger); font-weight: 700; }
@@ -177,76 +151,8 @@
     padding-top: 10px;
   }
   .answer-inline.show { display: block; }
-  .answer-main {
-    font-size: 1.12rem;
-    font-weight: 700;
-    color: var(--accent-hover);
-  }
+  .answer-main { font-size: 1.15rem; font-weight: 700; color: var(--accent-hover); }
   .answer-sub { font-size: 0.78rem; color: var(--muted); margin-top: 2px; }
-
-  /* 既存の枠内に収めるアクション領域（スクロール不要） */
-  .action-slot {
-    border: 1px solid var(--border);
-    border-radius: 12px;
-    padding: 10px;
-    background: var(--surface);
-    min-height: 78px;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-  }
-
-  /* 赤色の縁（アウトライン）の早押しボタン */
-  button.buzz-outline {
-    width: 100%;
-    min-height: 58px;
-    border-radius: 10px;
-    background: #ffffff;
-    color: var(--danger);
-    border: 2.5px solid var(--danger);
-    font-size: 1.05rem;
-    font-weight: 700;
-    letter-spacing: 0.02em;
-  }
-  button.buzz-outline:hover:not(:disabled) { background: #fef2f2; }
-  button.buzz-outline:active:not(:disabled) { background: #fee2e2; transform: scale(0.99); }
-  button.buzz-outline.reveal-mode {
-    color: var(--accent-hover);
-    border-color: var(--accent);
-    background: #f0f9ff;
-  }
-  button.buzz-outline:disabled {
-    color: var(--muted);
-    border-color: var(--border-strong);
-    background: #f1f5f9;
-  }
-
-  .judge-slot {
-    width: 100%;
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-    gap: 10px;
-  }
-  .judge-retry {
-    min-height: 58px;
-    background: #ffffff;
-    color: #b91c1c;
-    border: 2px solid #ef4444;
-    border-radius: 10px;
-    font-size: 1rem;
-    font-weight: 700;
-  }
-  .judge-retry:hover { background: #fef2f2; }
-  .judge-mastered {
-    min-height: 58px;
-    background: #ffffff;
-    color: #15803d;
-    border: 2px solid #16a34a;
-    border-radius: 10px;
-    font-size: 1rem;
-    font-weight: 700;
-  }
-  .judge-mastered:hover { background: #f0fdf4; }
 
   /* 設定画面 */
   .setting-row {
@@ -271,7 +177,7 @@
   th { background: var(--surface); position: sticky; top: 0; }
   .notice { font-size: 0.84rem; color: var(--accent-hover); margin-top: 8px; min-height: 1.2em; }
 
-  /* 左下固定の設定ボタン */
+  /* ホーム・設定用の左下固定ボタン（演習中はドック内に統合して重なり防止） */
   .bottom-settings-btn {
     position: fixed;
     left: 14px;
@@ -286,11 +192,95 @@
     font-size: 0.9rem;
     font-weight: 700;
   }
-  .bottom-settings-btn.active {
-    border-color: var(--accent);
+  .bottom-settings-btn.hidden { display: none; }
+
+  /* 早押し演習専用：画面最下部固定ドック（位置・高さ完全固定） */
+  .dock-bar {
+    display: none;
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    z-index: 60;
+    background: rgba(255, 255, 255, 0.96);
+    backdrop-filter: blur(8px);
+    border-top: 1px solid var(--border-strong);
+    padding: 10px 12px calc(10px + env(safe-area-inset-bottom));
+  }
+  .dock-bar.active { display: block; }
+  .dock-inner {
+    max-width: 760px;
+    margin: 0 auto;
+    display: grid;
+    grid-template-columns: auto 1fr;
+    gap: 8px;
+    align-items: center;
+    height: 56px;
+  }
+  .dock-settings-btn {
+    height: 56px;
+    padding: 0 12px;
+    border-radius: 10px;
+    background: var(--surface);
+    border: 1.5px solid var(--border-strong);
+    font-size: 0.85rem;
+    font-weight: 700;
+    white-space: nowrap;
+  }
+  .dock-action-stack {
+    position: relative;
+    width: 100%;
+    height: 56px;
+  }
+  .dock-layer {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    gap: 8px;
+    opacity: 0;
+    pointer-events: none;
+  }
+  .dock-layer.show {
+    opacity: 1;
+    pointer-events: auto;
+  }
+
+  /* 赤色の縁（アウトライン）の早押し／解答表示ボタン */
+  button.buzz-outline {
+    width: 100%;
+    height: 56px;
+    border-radius: 10px;
+    background: #ffffff;
+    color: var(--danger);
+    border: 2.5px solid var(--danger);
+    font-size: 1.02rem;
+    font-weight: 700;
+  }
+  button.buzz-outline:hover:not(:disabled) { background: #fef2f2; }
+  button.buzz-outline:active:not(:disabled) { background: #fee2e2; }
+  button.buzz-outline.reveal-mode {
     color: var(--accent-hover);
+    border-color: var(--accent);
     background: #f0f9ff;
   }
+  button.buzz-outline:disabled {
+    color: var(--muted);
+    border-color: var(--border-strong);
+    background: #f1f5f9;
+  }
+
+  .judge-retry, .judge-mastered {
+    flex: 1;
+    height: 56px;
+    border-radius: 10px;
+    font-size: 0.98rem;
+    font-weight: 700;
+    background: #ffffff;
+  }
+  .judge-retry { color: #b91c1c; border: 2px solid #ef4444; }
+  .judge-retry:hover { background: #fef2f2; }
+  .judge-mastered { color: #15803d; border: 2px solid #16a34a; }
+  .judge-mastered:hover { background: #f0fdf4; }
 </style>
 </head>
 <body>
@@ -314,44 +304,33 @@
       <span class="sub-note" id="practiceCountLabel">0 / 0</span>
     </div>
 
-    <div class="practice-wrap">
-      <div class="panel" style="padding:12px;">
-        <div class="search-row">
-          <input type="text" id="searchInput" placeholder="ワード検索（空欄で全問）">
-          <button type="button" class="primary" id="restartBtn">再出題</button>
-        </div>
-        <div class="progress-line" style="margin-top:10px;">
-          <span id="statusText">準備中</span>
-          <span id="progressText">0 / 0 覚えた</span>
-        </div>
-        <div class="progress-track">
-          <div class="progress-fill" id="progressBar"></div>
-        </div>
+    <div class="panel">
+      <div class="search-row">
+        <input type="text" id="searchInput" placeholder="ワード検索（空欄で全問）">
+        <button type="button" class="primary" id="restartBtn">再出題</button>
       </div>
-
-      <div class="card-box">
-        <div>
-          <div class="card-tag" id="cardMeta">待機中</div>
-          <div class="question-text" id="questionDisplay">問題データベースを選択してください。</div>
-        </div>
-        <div class="answer-inline" id="answerInline">
-          <div class="answer-main" id="answerDisplay"></div>
-          <div class="answer-sub" id="pointDisplay"></div>
-        </div>
+      <div class="progress-line">
+        <span id="statusText">準備中</span>
+        <span id="progressText">0 / 0 覚えた</span>
       </div>
+      <div class="progress-track">
+        <div class="progress-fill" id="progressBar"></div>
+      </div>
+    </div>
 
-      <!-- 既存の枠内に早押しボタンと判定ボタンを排他表示 -->
-      <div class="action-slot" id="actionSlot">
-        <button type="button" class="buzz-outline" id="buzzBtn" disabled>早押しボタン (タップ / Space)</button>
-        <div class="judge-slot" id="judgeSlot" style="display:none;">
-          <button type="button" class="judge-retry" id="retryBtn">もう1回 (R)</button>
-          <button type="button" class="judge-mastered" id="masteredBtn">覚えた (I)</button>
-        </div>
+    <div class="card-box">
+      <div>
+        <div class="card-tag" id="cardMeta">待機中</div>
+        <div class="question-text" id="questionDisplay">問題データベースを選択してください。</div>
+      </div>
+      <div class="answer-inline" id="answerInline">
+        <div class="answer-main" id="answerDisplay"></div>
+        <div class="answer-sub" id="pointDisplay"></div>
       </div>
     </div>
   </section>
 
-  <!-- 3. 詳しい設定・問題集管理画面 -->
+  <!-- 3. 設定・問題集管理画面 -->
   <section id="viewSettings" class="view">
     <div class="topbar">
       <h1 class="title">設定・問題集管理</h1>
@@ -411,8 +390,24 @@
   </section>
 </div>
 
-<!-- 左下固定ボタン -->
+<!-- ホーム・設定用の左下固定ボタン -->
 <button type="button" class="bottom-settings-btn" id="openSettingsBtn">⚙ 設定</button>
+
+<!-- 早押し演習専用：最下部固定ドック -->
+<div class="dock-bar" id="dockBar">
+  <div class="dock-inner">
+    <button type="button" class="dock-settings-btn" id="dockSettingsBtn">⚙</button>
+    <div class="dock-action-stack">
+      <div class="dock-layer show" id="buzzLayer">
+        <button type="button" class="buzz-outline" id="buzzBtn" disabled>早押しボタン (タップ / Space)</button>
+      </div>
+      <div class="dock-layer" id="judgeLayer">
+        <button type="button" class="judge-retry" id="retryBtn">もう1回 (R)</button>
+        <button type="button" class="judge-mastered" id="masteredBtn">覚えた (I)</button>
+      </div>
+    </div>
+  </div>
+</div>
 
 <script>
 const CHAR_INTERVAL_MS = 100;
@@ -524,7 +519,10 @@ function showView(viewName) {
   document.getElementById("viewHome").classList.toggle("active", viewName === "home");
   document.getElementById("viewPractice").classList.toggle("active", viewName === "practice");
   document.getElementById("viewSettings").classList.toggle("active", viewName === "settings");
-  document.getElementById("openSettingsBtn").classList.toggle("active", viewName === "settings");
+
+  const isPractice = viewName === "practice";
+  document.getElementById("dockBar").classList.toggle("active", isPractice);
+  document.getElementById("openSettingsBtn").classList.toggle("hidden", isPractice);
 
   if (viewName === "home") renderHome();
   if (viewName === "settings") {
@@ -558,19 +556,21 @@ function normalize(str) {
   return str.toLowerCase().replace(/[\u30a1-\u30f6]/g, m => String.fromCharCode(m.charCodeAt(0) - 0x60));
 }
 
-function setSlotMode(mode) {
+function setDockMode(mode) {
+  const buzzLayer = document.getElementById("buzzLayer");
+  const judgeLayer = document.getElementById("judgeLayer");
   const buzzBtn = document.getElementById("buzzBtn");
-  const judgeSlot = document.getElementById("judgeSlot");
   buzzBtn.classList.remove("reveal-mode");
 
   if (mode === "judge") {
-    buzzBtn.style.display = "none";
-    judgeSlot.style.display = "grid";
+    buzzLayer.classList.remove("show");
+    judgeLayer.classList.add("show");
     return;
   }
 
-  judgeSlot.style.display = "none";
-  buzzBtn.style.display = "block";
+  judgeLayer.classList.remove("show");
+  buzzLayer.classList.add("show");
+
   if (mode === "ready") {
     buzzBtn.disabled = false;
     buzzBtn.textContent = "早押しボタン (タップ / Space)";
@@ -621,7 +621,7 @@ function nextCard() {
 
   if (queue.length === 0) {
     currentCard = null;
-    setSlotMode("idle");
+    setDockMode("idle");
     document.getElementById("cardMeta").textContent = "完了";
     document.getElementById("questionDisplay").textContent =
       sessionTotal === 0 ? "該当する問題がありません。" : "このセットを完了しました。";
@@ -633,7 +633,7 @@ function nextCard() {
   const retryNote = currentCard.attempts > 0 ? ` ｜ 再挑戦(${currentCard.attempts + 1}回目)` : "";
   document.getElementById("cardMeta").textContent = `${currentCard.tags || "タグなし"}${retryNote}`;
   document.getElementById("questionDisplay").textContent = "";
-  setSlotMode("ready");
+  setDockMode("ready");
 
   timer = setInterval(() => {
     if (!currentCard || isBuzzed) { clearInterval(timer); return; }
@@ -652,7 +652,7 @@ function buzz() {
   clearInterval(timer);
   document.getElementById("questionDisplay").innerHTML =
     `${escapeHtml(currentCard.q.slice(0, charIndex))}<span class="slash">／</span>`;
-  setSlotMode("buzzed");
+  setDockMode("buzzed");
 }
 
 function revealAnswer() {
@@ -674,7 +674,7 @@ function revealAnswer() {
   document.getElementById("pointDisplay").textContent =
     `${charIndex} / ${currentCard.q.length}文字 ${diffText}`;
   document.getElementById("answerInline").classList.add("show");
-  setSlotMode("judge");
+  setDockMode("judge");
 }
 
 function markCard(mastered) {
@@ -746,10 +746,9 @@ function renderPreviewTable() {
 }
 
 /* イベント登録 */
-document.getElementById("openSettingsBtn").addEventListener("click", () => {
-  showView(currentView === "settings" ? previousView : "settings");
-});
-document.getElementById("closeSettingsBtn").addEventListener("click", () => showView("home"));
+document.getElementById("openSettingsBtn").addEventListener("click", () => showView("settings"));
+document.getElementById("dockSettingsBtn").addEventListener("click", () => showView("settings"));
+document.getElementById("closeSettingsBtn").addEventListener("click", () => showView(previousView === "settings" ? "home" : previousView));
 document.getElementById("backHomeBtn").addEventListener("click", () => showView("home"));
 
 document.getElementById("saveDeckNameBtn").addEventListener("click", async () => {
