@@ -147,6 +147,28 @@
   .answer-main { font-size: 1.15rem; font-weight: 700; color: var(--accent-hover); }
   .answer-sub { font-size: 0.78rem; color: var(--muted); margin-top: 2px; }
 
+  /* 調査用5リンクボタン */
+  .lookup-links {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-top: 12px;
+  }
+  .lookup-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    padding: 7px 11px;
+    border-radius: 8px;
+    border: 1px solid var(--border-strong);
+    background: var(--surface);
+    color: var(--text);
+    text-decoration: none;
+    font-size: 0.82rem;
+    font-weight: 600;
+  }
+  .lookup-btn:hover { background: #e2e8f0; }
+
   /* 設定画面 */
   .setting-row {
     display: flex;
@@ -300,6 +322,13 @@
       <div class="answer-inline" id="answerInline">
         <div class="answer-main" id="answerDisplay"></div>
         <div class="answer-sub" id="pointDisplay"></div>
+        <div class="lookup-links" id="lookupLinks">
+          <a class="lookup-btn" id="linkSearch" target="_blank" rel="noopener noreferrer">検索</a>
+          <a class="lookup-btn" id="linkEtymology" target="_blank" rel="noopener noreferrer">語源と読み方</a>
+          <a class="lookup-btn" id="linkExplain" target="_blank" rel="noopener noreferrer">解説</a>
+          <a class="lookup-btn" id="linkImage" target="_blank" rel="noopener noreferrer">画像</a>
+          <a class="lookup-btn" id="linkMaps" target="_blank" rel="noopener noreferrer">Maps</a>
+        </div>
       </div>
     </div>
   </section>
@@ -598,6 +627,31 @@ function escapeHtml(str) {
   return String(str).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
 }
 
+function updateLookupLinks(qText, aText) {
+  const encQ = encodeURIComponent(qText || "");
+  const encA = encodeURIComponent(aText || "");
+
+  const etymologyPrompt =
+    `Q.${qText}A.${aText} 答えの単語の語源と読み方を簡潔に教えてください。` +
+    `その後に問題文の固有名詞の語源も簡潔に教えてください。` +
+    `ひらがなもしくはカタカナのみで構成されている単語に関しては読み方を教える必要はありません。` +
+    `「挨拶、締めくくりの言葉、次の質問を促す文言は一切出力せず、本題の回答のみを述べてください。」` +
+    `「解説が終わったらそこで文章を終了してください。『何か質問はありますか？』などの問いかけは不要です。」` +
+    `「答えの単語はカタカナのみで構成されているため、読み方の説明は省略します」などの文は入りません。` +
+    `語尾はですます体ではなく、クイズのメモに適している文体にしてください。例「に由来する」など`;
+
+  const explainPrompt =
+    `Q.${qText}A.${aText} この問題を解説してください。簡潔にお願いします。` +
+    `解説をした後に次何を聞くかどうかなどの提案は入りません。` +
+    `語尾はですます体ではなく、クイズのメモに適している文体にしてください。例「に由来する」など`;
+
+  document.getElementById("linkSearch").href = `https://www.google.co.jp/search?q=${encA}`;
+  document.getElementById("linkEtymology").href = `https://www.google.com/search?udm=50&q=${encodeURIComponent(etymologyPrompt)}`;
+  document.getElementById("linkExplain").href = `https://www.google.com/search?udm=50&q=${encodeURIComponent(explainPrompt)}`;
+  document.getElementById("linkImage").href = `https://www.google.co.jp/search?q=${encA}&tbm=isch`;
+  document.getElementById("linkMaps").href = `https://www.google.com/maps?q=${encA}`;
+}
+
 function setDockMode(mode) {
   const buzzLayer = document.getElementById("buzzLayer");
   const judgeLayer = document.getElementById("judgeLayer");
@@ -746,6 +800,7 @@ function revealAnswer() {
   document.getElementById("answerDisplay").textContent = currentCard.a;
   document.getElementById("pointDisplay").textContent =
     `${charIndex} / ${currentCard.q.length}文字 ${diffText}`;
+  updateLookupLinks(currentCard.q, currentCard.a);
   document.getElementById("answerInline").classList.add("show");
   setDockMode("judge");
 }
