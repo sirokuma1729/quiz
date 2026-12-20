@@ -330,6 +330,10 @@
           <span id="fontSizeValue" class="sub-note">1.05rem</span>
         </div>
       </div>
+      <div class="setting-row">
+        <span id="storageStatus" class="sub-note">ストレージ状態を確認中...</span>
+        <button type="button" class="danger" id="clearHistoryBtn">学習履歴をリセット</button>
+      </div>
     </div>
 
     <div class="panel">
@@ -349,7 +353,7 @@
       <h2 class="title" style="font-size:1rem;">登録済み問題プレビュー（先頭50件）</h2>
       <div class="table-wrap">
         <table>
-          <thead><tr><th>#</th><th>問題</th><th>解答</th><th>タグ</th></tr></thead>
+          <thead><tr><th>#</th><th>問題</th><th>解答</th><th>履歴</th></tr></thead>
           <tbody id="previewTableBody"></tbody>
         </table>
       </div>
@@ -377,11 +381,12 @@
 
 <script>
 const CHAR_INTERVAL_MS = 100;
-const DB_NAME = "HayaoshiQuizDB";
-const STORE_NAME = "decks";
-const META_KEY = "hayaoshi_deck_meta_v1";
-const BACKUP_KEY = "quizlet_hayaoshi_deck_v1";
-const PREF_KEY = "hayaoshi_prefs_v1";
+const DB_NAME = "HayaoshiQuizDB_v2";
+const STORE_DECKS = "decks";
+const STORE_HISTORY = "history";
+const STORE_STATE = "state";
+const META_KEY = "hayaoshi_deck_meta_v2";
+const PREF_KEY = "hayaoshi_prefs_v2";
 
 const DEFAULT_CARDS = [
   { id: 1, q: "日本で最も面積が大きい湖は琵琶湖ですが、2番目に大きい湖は何でしょう？", a: "霞ヶ浦", tags: "地理 日本一" },
@@ -393,37 +398,56 @@ const DEFAULT_CARDS = [
 
 let deckTitle = "マイ問題データベース";
 let allCards = [];
+let historyMap = {};
 let prefs = { shuffle: true, fontSize: 1.05 };
 let currentView = "home";
 
 let sessionTotal = 0, masteredCount = 0;
 let queue = [], currentCard = null, charIndex = 0, timer = null;
 let isBuzzed = false, isAnswerRevealed = false;
+let dbPromise = null;
+
+function makeCardKey(card) {
+  return `${(card.q || "").trim()}__${(card.a || "").trim()}`;
+}
 
 function openDB() {
-  return new Promise((resolve, reject) => {
+  if (dbPromise) return dbPromise;
+  dbPromise = new Promise((resolve, reject) => {
     const req = indexedDB.open(DB_NAME, 1);
     req.onupgradeneeded = e => {
       const db = e.target.result;
-      if (!db.objectStoreNames.contains(STORE_NAME)) db.createObjectStore(STORE_NAME);
+      if (!db.objectStoreNames.contains(STORE_DECKS)) db.createObjectStore(STORE_DECKS);
+      if (!db.objectStoreNames.contains(STORE_HISTORY)) db.createObjectStore(STORE_HISTORY);
+      if (!db.objectStoreNames.contains(STORE_STATE)) db.createObjectStore(STORE_STATE);
     };
     req.onsuccess = () => resolve(req.result);
     req.onerror = () => reject(req.error);
   });
+  return dbPromise;
+}
+
+function idbPut(storeName, key, value) {
+  return openDB().then(db => new Promise((resolve, reject) => {
+    const tx = db.transaction(storeName, "readwrite");
+    tx.objectStore(storeName).put(value, key);
+    tx.oncomplete = () => resolve();
+    tx.onerror = () => reject(tx.error);
+  })).catch(() => {});
+}
+
+function idbGet(storeName, key) {
+  return openDB().then(db => new Promise((resolve, reject) => {
+    const tx = db.transaction(storeName, "readonly");
+    const req = tx.objectStore(storeName).get(key);
+    req.onsuccess = () => resolve(req.result);
+    req.onerror = () => reject(req.error);
+  })).catch(() => null);
 }
 
 async function saveDeck() {
-  try { localStorage.setItem(BACKUP_KEY, JSON.stringify(allCards)); } catch (_) {}
   try { localStorage.setItem(META_KEY, JSON.stringify({ title: deckTitle })); } catch (_) {}
-  try {
-    const db = await openDB();
-    await new Promise((resolve, reject) => {
-      const tx = db.transaction(STORE_NAME, "readwrite");
-      tx.objectStore(STORE_NAME).put({ title: deckTitle, cards: allCards }, "main_deck");
-      tx.oncomplete = () => resolve();
-      tx.onerror = () => reject(tx.error);
-    });
-  } catch (_) {}
+  await idbPut(STORE_DECKS, "main_deck", { title: deckTitle, cards: allCards });
 }
 
 async function loadDeck() {
@@ -431,27 +455,64 @@ async function loadDeck() {
     const meta = JSON.parse(localStorage.getItem(META_KEY) || "null");
     if (meta && meta.title) deckTitle = meta.title;
   } catch (_) {}
-
-  try {
-    const db = await openDB();
-    const record = await new Promise((resolve, reject) => {
-      const tx = db.transaction(STORE_NAME, "readonly");
-      const req = tx.objectStore(STORE_NAME).get("main_deck");
-      req.onsuccess = () => resolve(req.result || null);
-      req.onerror = () => reject(req.error);
-    });
-    if (record && Array.isArray(record.cards) && record.cards.length > 0) {
-      if (record.title) deckTitle = record.title;
-      return record.cards;
-    }
-    if (Array.isArray(record) && record.length > 0) return record;
-  } catch (_) {}
-
-  try {
-    const saved = JSON.parse(localStorage.getItem(BACKUP_KEY) || "null");
-    if (Array.isArray(saved) && saved.length > 0) return saved;
-  } catch (_) {}
+  const record = await idbGet(STORE_DECKS, "main_deck");
+  if (record && Array.isArray(record.cards) && record.cards.length > 0) {
+    if (record.title) deckTitle = record.title;
+    return record.cards;
+  }
   return [...DEFAULT_CARDS];
+}
+
+async function saveHistoryEntry(key, entry) {
+  historyMap[key] = entry;
+  await idbPut(STORE_HISTORY, key, entry);
+}
+
+async function loadHistoryAll() {
+  const db = await openDB();
+  return new Promise(resolve => {
+    const map = {};
+    const tx = db.transaction(STORE_HISTORY, "readonly");
+    const store = tx.objectStore(STORE_HISTORY);
+    const req = store.openCursor();
+    req.onsuccess = e => {
+      const cursor = e.target.result;
+      if (cursor) {
+        map[cursor.key] = cursor.value;
+        cursor.continue();
+      } else {
+        resolve(map);
+      }
+    };
+    req.onerror = () => resolve(map);
+  }).catch(() => ({}));
+}
+
+async function clearAllHistory() {
+  historyMap = {};
+  const db = await openDB();
+  await new Promise(resolve => {
+    const tx = db.transaction([STORE_HISTORY, STORE_STATE], "readwrite");
+    tx.objectStore(STORE_HISTORY).clear();
+    tx.objectStore(STORE_STATE).clear();
+    tx.oncomplete = () => resolve();
+    tx.onerror = () => resolve();
+  }).catch(() => {});
+}
+
+function getSessionSnapshot() {
+  return {
+    deckTitle,
+    sessionTotal,
+    masteredCount,
+    queueKeys: queue.map(makeCardKey),
+    updatedAt: Date.now()
+  };
+}
+
+async function saveSessionState() {
+  if (sessionTotal === 0) return;
+  await idbPut(STORE_STATE, "current_session", getSessionSnapshot());
 }
 
 function loadPrefs() {
@@ -476,6 +537,20 @@ function applyFontSize() {
   document.getElementById("fontSizeValue").textContent = `${val}rem`;
 }
 
+async function requestStorageStatus() {
+  const el = document.getElementById("storageStatus");
+  if (!navigator.storage || !navigator.storage.persist) {
+    el.textContent = "保存先: IndexedDB";
+    return;
+  }
+  try {
+    const persisted = await navigator.storage.persist();
+    el.textContent = persisted ? "保存先: IndexedDB（永続化ON）" : "保存先: IndexedDB（自動管理）";
+  } catch (_) {
+    el.textContent = "保存先: IndexedDB";
+  }
+}
+
 function showView(viewName) {
   currentView = viewName;
   clearInterval(timer);
@@ -494,20 +569,28 @@ function showView(viewName) {
   }
 }
 
+function countMasteredInDeck() {
+  return allCards.reduce((acc, c) => {
+    const h = historyMap[makeCardKey(c)];
+    return acc + (h && h.mastered > 0 ? 1 : 0);
+  }, 0);
+}
+
 function renderHome() {
+  const masteredTotal = countMasteredInDeck();
   const wrap = document.getElementById("deckList");
   wrap.innerHTML = `
     <button type="button" class="deck-card" id="openDeckBtn">
       <div>
         <div class="deck-name">${escapeHtml(deckTitle)}</div>
-        <div class="deck-meta">${allCards.length}問 ／ シャッフル: ${prefs.shuffle ? "ON" : "OFF"}</div>
+        <div class="deck-meta">${allCards.length}問 ／ 累計習得: ${masteredTotal}問 ／ シャッフル: ${prefs.shuffle ? "ON" : "OFF"}</div>
       </div>
       <span class="deck-arrow">▶</span>
     </button>
   `;
-  document.getElementById("openDeckBtn").addEventListener("click", () => {
+  document.getElementById("openDeckBtn").addEventListener("click", async () => {
     showView("practice");
-    startSession();
+    await openPracticeSession();
   });
 }
 
@@ -543,25 +626,61 @@ function setDockMode(mode) {
   }
 }
 
-function startSession() {
+function buildCardRuntime(card) {
+  const h = historyMap[makeCardKey(card)] || {};
+  return {
+    ...card,
+    prevBuzzPos: typeof h.lastBuzzPos === "number" ? h.lastBuzzPos : null,
+    attempts: typeof h.attempts === "number" ? h.attempts : 0
+  };
+}
+
+async function openPracticeSession() {
+  document.getElementById("practiceDeckTitle").textContent = deckTitle;
+  const savedState = await idbGet(STORE_STATE, "current_session");
+  const cardByKey = new Map(allCards.map(c => [makeCardKey(c), c]));
+
+  if (savedState && Array.isArray(savedState.queueKeys) && savedState.queueKeys.length > 0) {
+    const restored = savedState.queueKeys.map(k => cardByKey.get(k)).filter(Boolean).map(buildCardRuntime);
+    if (restored.length > 0) {
+      queue = restored;
+      sessionTotal = Math.max(Number(savedState.sessionTotal) || restored.length, restored.length);
+      masteredCount = Math.min(Number(savedState.masteredCount) || 0, sessionTotal);
+      updateProgress();
+      nextCard();
+      return;
+    }
+  }
+
+  startFreshSession();
+}
+
+function startFreshSession() {
   clearInterval(timer);
   document.getElementById("practiceDeckTitle").textContent = deckTitle;
 
-  let list = allCards.map(c => ({ ...c, prevBuzzPos: null, attempts: 0 }));
+  const unmastered = allCards.filter(c => {
+    const h = historyMap[makeCardKey(c)];
+    return !(h && h.mastered > 0);
+  });
+  const pool = unmastered.length > 0 ? unmastered : allCards;
+  const list = pool.map(buildCardRuntime);
   if (prefs.shuffle) list.sort(() => Math.random() - 0.5);
 
   queue = list;
   sessionTotal = list.length;
   masteredCount = 0;
   updateProgress();
+  saveSessionState();
   nextCard();
 }
 
 function updateProgress() {
-  document.getElementById("practiceCountLabel").textContent = `${masteredCount} / ${sessionTotal}`;
+  const cumulative = countMasteredInDeck();
+  document.getElementById("practiceCountLabel").textContent = `${cumulative} / ${allCards.length}`;
   document.getElementById("statusText").textContent = `残り ${queue.length} 問`;
-  document.getElementById("progressText").textContent = `${masteredCount} / ${sessionTotal} 覚えた`;
-  const pct = sessionTotal === 0 ? 0 : Math.round((masteredCount / sessionTotal) * 100);
+  document.getElementById("progressText").textContent = `累計 ${cumulative} / ${allCards.length} 覚えた`;
+  const pct = allCards.length === 0 ? 0 : Math.round((cumulative / allCards.length) * 100);
   document.getElementById("progressBar").style.width = `${pct}%`;
 }
 
@@ -576,14 +695,16 @@ function nextCard() {
     setDockMode("idle");
     document.getElementById("cardMeta").textContent = "完了";
     document.getElementById("questionDisplay").textContent =
-      sessionTotal === 0 ? "問題がありません。" : "このセットを完了しました。";
+      allCards.length === 0 ? "問題がありません。" : "このセットを完了しました。";
     return;
   }
 
   currentCard = queue[0];
   charIndex = 0;
+  const h = historyMap[makeCardKey(currentCard)] || {};
   const retryNote = currentCard.attempts > 0 ? ` ｜ 再挑戦(${currentCard.attempts + 1}回目)` : "";
-  document.getElementById("cardMeta").textContent = `${currentCard.tags || "タグなし"}${retryNote}`;
+  const histNote = h.mastered > 0 ? ` ｜ 済(${h.mastered})` : "";
+  document.getElementById("cardMeta").textContent = `${currentCard.tags || "タグなし"}${retryNote}${histNote}`;
   document.getElementById("questionDisplay").textContent = "";
   setDockMode("ready");
 
@@ -629,16 +750,30 @@ function revealAnswer() {
   setDockMode("judge");
 }
 
-function markCard(mastered) {
+async function markCard(mastered) {
   if (!currentCard || !isAnswerRevealed) return;
-  queue.shift();
+  const finishedCard = queue.shift();
+  const key = makeCardKey(finishedCard);
+  const prev = historyMap[key] || { mastered: 0, wrong: 0, attempts: 0, lastBuzzPos: null };
+
+  const nextEntry = {
+    mastered: prev.mastered + (mastered ? 1 : 0),
+    wrong: prev.wrong + (mastered ? 0 : 1),
+    attempts: mastered ? 0 : prev.attempts + 1,
+    lastBuzzPos: finishedCard.prevBuzzPos,
+    updatedAt: Date.now()
+  };
+
   if (mastered) {
     masteredCount++;
   } else {
-    currentCard.attempts++;
-    queue.splice(Math.min(queue.length, 2), 0, currentCard);
+    finishedCard.attempts = nextEntry.attempts;
+    queue.splice(Math.min(queue.length, 2), 0, finishedCard);
   }
+
+  await saveHistoryEntry(key, nextEntry);
   updateProgress();
+  await saveSessionState();
   nextCard();
 }
 
@@ -690,26 +825,34 @@ async function importCsvBuffer(buffer, label) {
   const mode = document.querySelector('input[name="importMode"]:checked').value;
   allCards = mode === "append" ? [...allCards, ...imported] : imported;
   await saveDeck();
+  await idbPut(STORE_STATE, "current_session", null);
   renderPreviewTable();
   renderHome();
-  document.getElementById("importNotice").textContent = `${label}から ${imported.length} 問を保存しました。`;
+  document.getElementById("importNotice").textContent = `${label}から ${imported.length} 問を保存しました（既存履歴は引き継ぎ済み）。`;
 }
 
 function renderPreviewTable() {
-  document.getElementById("previewTableBody").innerHTML = allCards.slice(0, 50).map((c, idx) => `
-    <tr>
-      <td>${idx + 1}</td>
-      <td>${escapeHtml(c.q)}</td>
-      <td><strong>${escapeHtml(c.a)}</strong></td>
-      <td>${escapeHtml(c.tags || "-")}</td>
-    </tr>
-  `).join("");
+  document.getElementById("previewTableBody").innerHTML = allCards.slice(0, 50).map((c, idx) => {
+    const h = historyMap[makeCardKey(c)];
+    const histLabel = h ? `済:${h.mastered || 0} / 誤:${h.wrong || 0}` : "-";
+    return `
+      <tr>
+        <td>${idx + 1}</td>
+        <td>${escapeHtml(c.q)}</td>
+        <td><strong>${escapeHtml(c.a)}</strong></td>
+        <td>${histLabel}</td>
+      </tr>
+    `;
+  }).join("");
 }
 
 /* イベント登録 */
 document.getElementById("openSettingsBtn").addEventListener("click", () => showView("settings"));
 document.getElementById("closeSettingsBtn").addEventListener("click", () => showView("home"));
-document.getElementById("backHomeBtn").addEventListener("click", () => showView("home"));
+document.getElementById("backHomeBtn").addEventListener("click", () => {
+  saveSessionState();
+  showView("home");
+});
 
 document.getElementById("saveDeckNameBtn").addEventListener("click", async () => {
   const val = document.getElementById("deckNameInput").value.trim();
@@ -736,13 +879,29 @@ document.getElementById("csvFile").addEventListener("change", async e => {
   await importCsvBuffer(await file.arrayBuffer(), file.name);
 });
 
+document.getElementById("clearHistoryBtn").addEventListener("click", async () => {
+  if (!confirm("累計の学習履歴と進行状態をリセットしますか？")) return;
+  await clearAllHistory();
+  renderPreviewTable();
+  renderHome();
+  document.getElementById("importNotice").textContent = "学習履歴をリセットしました。";
+});
+
 document.getElementById("resetBtn").addEventListener("click", async () => {
-  if (!confirm("サンプル5問に戻しますか？")) return;
+  if (!confirm("サンプル5問に戻しますか？（学習履歴は残ります）")) return;
   allCards = [...DEFAULT_CARDS];
   await saveDeck();
+  await idbPut(STORE_STATE, "current_session", null);
   renderPreviewTable();
   renderHome();
   document.getElementById("importNotice").textContent = "サンプル5問に初期化しました。";
+});
+
+document.addEventListener("visibilitychange", () => {
+  if (document.visibilityState === "hidden") saveSessionState();
+});
+window.addEventListener("pagehide", () => {
+  saveSessionState();
 });
 
 document.addEventListener("keydown", e => {
@@ -765,6 +924,8 @@ document.addEventListener("keydown", e => {
 
 (async function init() {
   loadPrefs();
+  requestStorageStatus();
+  historyMap = await loadHistoryAll();
   allCards = await loadDeck();
   renderHome();
 })();
