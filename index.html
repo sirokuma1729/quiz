@@ -8,7 +8,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="早押しFC">
 <link rel="manifest" href="./manifest.webmanifest">
-<link rel="apple-touch-icon" href="./icons/quiz_hayaoshi_button_off.jpeg">
+<link rel="apple-touch-icon" href="./icons/icon-180.png">
 <title>早押し × フラッシュカード</title>
 <style>
   :root {
@@ -23,7 +23,8 @@
     --success: #16a34a;
     --border: #e2e8f0;
     --border-strong: #cbd5e1;
-    --dock-height: 76px;
+    --btn-h: 84px;
+    --dock-height: 104px;
   }
   * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
   html, body { touch-action: manipulation; }
@@ -82,21 +83,15 @@
   .deck-arrow { font-size: 1.1rem; color: var(--muted); font-weight: 700; }
 
   /* 早押し演習 */
-  .search-row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
-  input[type="text"], textarea {
+  input[type="text"] {
     background: var(--bg);
     color: var(--text);
     border: 1px solid var(--border-strong);
     border-radius: 8px;
     font-size: 0.92rem;
-  }
-  input[type="text"] { padding: 8px 10px; flex: 1; min-width: 160px; }
-  textarea {
-    width: 100%;
-    height: 110px;
-    padding: 10px;
-    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
-    font-size: 0.84rem;
+    padding: 8px 10px;
+    flex: 1;
+    min-width: 160px;
   }
   button {
     background: var(--surface);
@@ -110,7 +105,6 @@
   }
   button:hover:not(:disabled) { background: #e2e8f0; }
   button:disabled { opacity: 0.45; cursor: not-allowed; }
-  button.primary { background: var(--accent); color: #fff; border-color: var(--accent); }
   button.danger { background: #fef2f2; color: var(--danger); border-color: #fca5a5; }
 
   .progress-line {
@@ -118,7 +112,6 @@
     justify-content: space-between;
     font-size: 0.82rem;
     color: var(--muted);
-    margin-top: 10px;
     margin-bottom: 6px;
   }
   .progress-track { height: 6px; background: #e2e8f0; border-radius: 999px; overflow: hidden; }
@@ -129,7 +122,7 @@
     border-radius: 12px;
     padding: 16px;
     background: var(--card);
-    min-height: 220px;
+    min-height: 230px;
     display: flex;
     flex-direction: column;
     justify-content: space-between;
@@ -139,7 +132,7 @@
   .question-text {
     font-size: 1.05rem;
     line-height: 1.8;
-    min-height: 92px;
+    min-height: 96px;
     word-break: break-word;
   }
   .slash { color: var(--danger); font-weight: 700; }
@@ -194,7 +187,7 @@
   }
   .bottom-settings-btn.hidden { display: none; }
 
-  /* 早押し演習専用：画面下全体に広がる固定ドック（位置・高さ完全固定） */
+  /* 早押し演習専用：画面下全体に広がる固定ドック（1.5倍高・位置完全固定） */
   .dock-bar {
     display: none;
     position: fixed;
@@ -211,12 +204,12 @@
   .dock-inner {
     max-width: 760px;
     margin: 0 auto;
-    height: 56px;
+    height: var(--btn-h);
   }
   .dock-action-stack {
     position: relative;
     width: 100%;
-    height: 56px;
+    height: var(--btn-h);
   }
   .dock-layer {
     position: absolute;
@@ -234,12 +227,12 @@
   /* 赤色の縁（アウトライン）の早押し／解答表示ボタン */
   button.buzz-outline {
     width: 100%;
-    height: 56px;
-    border-radius: 10px;
+    height: var(--btn-h);
+    border-radius: 12px;
     background: #ffffff;
     color: var(--danger);
     border: 2.5px solid var(--danger);
-    font-size: 1.04rem;
+    font-size: 1.08rem;
     font-weight: 700;
   }
   button.buzz-outline:hover:not(:disabled) { background: #fef2f2; }
@@ -257,9 +250,9 @@
 
   .judge-retry, .judge-mastered {
     flex: 1;
-    height: 56px;
-    border-radius: 10px;
-    font-size: 1rem;
+    height: var(--btn-h);
+    border-radius: 12px;
+    font-size: 1.04rem;
     font-weight: 700;
     background: #ffffff;
   }
@@ -275,7 +268,6 @@
   <section id="viewHome" class="view active">
     <div class="topbar">
       <h1 class="title">問題データベース</h1>
-      <span class="sub-note">タップして早押し開始</span>
     </div>
     <div id="deckList" class="deck-list"></div>
   </section>
@@ -291,10 +283,6 @@
     </div>
 
     <div class="panel">
-      <div class="search-row">
-        <input type="text" id="searchInput" placeholder="キーワード検索（空欄で全問）">
-        <button type="button" class="primary" id="restartBtn">再出題</button>
-      </div>
       <div class="progress-line">
         <span id="statusText">準備中</span>
         <span id="progressText">0 / 0 覚えた</span>
@@ -316,10 +304,10 @@
     </div>
   </section>
 
-  <!-- 3. 設定・問題集管理画面 -->
+  <!-- 3. 設定・CSV管理画面 -->
   <section id="viewSettings" class="view">
     <div class="topbar">
-      <h1 class="title">設定・問題集管理</h1>
+      <h1 class="title">設定・CSV管理</h1>
       <button type="button" id="closeSettingsBtn">ホームへ戻る</button>
     </div>
 
@@ -345,20 +333,13 @@
     </div>
 
     <div class="panel">
-      <h2 class="title" style="font-size:1rem; margin-bottom:8px;">CSV / テキスト読み込み</h2>
+      <h2 class="title" style="font-size:1rem; margin-bottom:8px;">CSV読み込み</h2>
       <div style="display:flex; flex-wrap:wrap; gap:10px; align-items:center; margin-bottom:8px;">
-        <input type="file" id="csvFile" accept=".csv,.txt">
+        <input type="file" id="csvFile" accept=".csv,text/csv">
         <label class="sub-note"><input type="radio" name="importMode" value="replace" checked> 入れ替え</label>
         <label class="sub-note"><input type="radio" name="importMode" value="append"> 追加</label>
       </div>
-      <textarea id="pasteTextarea" placeholder="問題文,解答,タグ（1行1問 / タブ区切り可）"></textarea>
-      <div style="margin-top:8px; display:flex; gap:8px; flex-wrap:wrap;">
-        <button type="button" class="primary" id="applyPasteBtn">テキストを保存</button>
-        <button type="button" id="exportJsonBtn">JSON書き出し</button>
-        <label class="tab-btn" style="border:1px solid var(--border-strong); border-radius:8px; padding:8px 13px; cursor:pointer; font-size:0.88rem; font-weight:600;">
-          JSON復元
-          <input type="file" id="importJsonFile" accept=".json,application/json" style="display:none;">
-        </label>
+      <div style="margin-top:8px;">
         <button type="button" class="danger" id="resetBtn">サンプル5問に戻す</button>
       </div>
       <div class="notice" id="importNotice"></div>
@@ -534,10 +515,6 @@ function escapeHtml(str) {
   return String(str).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
 }
 
-function normalize(str) {
-  return str.toLowerCase().replace(/[\u30a1-\u30f6]/g, m => String.fromCharCode(m.charCodeAt(0) - 0x60));
-}
-
 function setDockMode(mode) {
   const buzzLayer = document.getElementById("buzzLayer");
   const judgeLayer = document.getElementById("judgeLayer");
@@ -569,15 +546,8 @@ function setDockMode(mode) {
 function startSession() {
   clearInterval(timer);
   document.getElementById("practiceDeckTitle").textContent = deckTitle;
-  const qText = normalize(document.getElementById("searchInput").value.trim());
-  const terms = qText ? qText.split(/\s+/) : [];
 
-  let list = allCards.filter(card => {
-    if (terms.length === 0) return true;
-    const hay = normalize(`${card.q} ${card.a} ${card.tags || ""}`);
-    return terms.every(t => hay.includes(t));
-  }).map(c => ({ ...c, prevBuzzPos: null, attempts: 0 }));
-
+  let list = allCards.map(c => ({ ...c, prevBuzzPos: null, attempts: 0 }));
   if (prefs.shuffle) list.sort(() => Math.random() - 0.5);
 
   queue = list;
@@ -606,7 +576,7 @@ function nextCard() {
     setDockMode("idle");
     document.getElementById("cardMeta").textContent = "完了";
     document.getElementById("questionDisplay").textContent =
-      sessionTotal === 0 ? "該当する問題がありません。" : "このセットを完了しました。";
+      sessionTotal === 0 ? "問題がありません。" : "このセットを完了しました。";
     return;
   }
 
@@ -688,10 +658,19 @@ function parseLine(line, delimiter) {
   return out;
 }
 
-async function importText(rawText, label) {
+function decodeCsvBuffer(buffer) {
+  try {
+    return new TextDecoder("utf-8", { fatal: true }).decode(buffer);
+  } catch (_) {
+    return new TextDecoder("shift-jis").decode(buffer);
+  }
+}
+
+async function importCsvBuffer(buffer, label) {
+  const rawText = decodeCsvBuffer(buffer);
   const lines = rawText.split(/\r?\n/).filter(l => l.trim());
   if (!lines.length) {
-    document.getElementById("importNotice").textContent = "空のデータです。";
+    document.getElementById("importNotice").textContent = "空のCSVです。";
     return;
   }
   const delim = (lines[0].includes("\t") && !lines[0].includes(",")) ? "\t" : ",";
@@ -744,11 +723,6 @@ document.getElementById("saveDeckNameBtn").addEventListener("click", async () =>
 document.getElementById("shuffleCheck").addEventListener("change", () => { savePrefs(); renderHome(); });
 document.getElementById("fontSizeSlider").addEventListener("input", () => { applyFontSize(); savePrefs(); });
 
-document.getElementById("restartBtn").addEventListener("click", startSession);
-document.getElementById("searchInput").addEventListener("keydown", e => {
-  if (e.key === "Enter") { e.preventDefault(); startSession(); }
-});
-
 document.getElementById("buzzBtn").addEventListener("click", () => {
   if (!isBuzzed) buzz();
   else if (!isAnswerRevealed) revealAnswer();
@@ -756,43 +730,10 @@ document.getElementById("buzzBtn").addEventListener("click", () => {
 document.getElementById("retryBtn").addEventListener("click", () => markCard(false));
 document.getElementById("masteredBtn").addEventListener("click", () => markCard(true));
 
-document.getElementById("csvFile").addEventListener("change", e => {
+document.getElementById("csvFile").addEventListener("change", async e => {
   const file = e.target.files && e.target.files[0];
   if (!file) return;
-  const r = new FileReader();
-  r.onload = ev => importText(String(ev.target.result || ""), file.name);
-  r.readAsText(file, "UTF-8");
-});
-document.getElementById("applyPasteBtn").addEventListener("click", () => {
-  importText(document.getElementById("pasteTextarea").value, "貼り付けテキスト");
-});
-
-document.getElementById("exportJsonBtn").addEventListener("click", () => {
-  const blob = new Blob([JSON.stringify({ title: deckTitle, cards: allCards }, null, 2)], { type: "application/json" });
-  const url = URL.createObjectURL(blob);
-  const a = document.createElement("a");
-  a.href = url;
-  a.download = `quiz-deck-${new Date().toISOString().slice(0, 10)}.json`;
-  a.click();
-  URL.revokeObjectURL(url);
-});
-
-document.getElementById("importJsonFile").addEventListener("change", async e => {
-  const file = e.target.files && e.target.files[0];
-  if (!file) return;
-  try {
-    const data = JSON.parse(await file.text());
-    const cards = Array.isArray(data) ? data : data.cards;
-    if (!Array.isArray(cards) || !cards.length) throw new Error();
-    if (data && data.title) deckTitle = String(data.title);
-    allCards = cards;
-    await saveDeck();
-    renderPreviewTable();
-    renderHome();
-    document.getElementById("importNotice").textContent = `${cards.length} 問を復元しました。`;
-  } catch (_) {
-    document.getElementById("importNotice").textContent = "JSON復元に失敗しました。";
-  }
+  await importCsvBuffer(await file.arrayBuffer(), file.name);
 });
 
 document.getElementById("resetBtn").addEventListener("click", async () => {
